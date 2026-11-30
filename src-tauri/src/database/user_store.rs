@@ -5,7 +5,7 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 /// Preferencias que el frontend puede guardar.
-const ALLOWED_SETTINGS: [&str; 3] = ["preview_size", "preview_text", "view_mode"];
+const ALLOWED_SETTINGS: [&str; 5] = ["preview_size", "preview_text", "view_mode", "theme", "check_updates"];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Tag {
@@ -68,7 +68,7 @@ pub fn user_data(conn: &Connection) -> Result<UserData, String> {
         })
         .map_err(db_err)?;
     let settings = conn
-        .prepare("SELECT key, value FROM settings WHERE key IN ('preview_size','preview_text','view_mode')")
+        .prepare("SELECT key, value FROM settings WHERE key IN ('preview_size','preview_text','view_mode','theme','check_updates')")
         .and_then(|mut s| s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
         .map_err(db_err)?;
     Ok(UserData {
@@ -179,6 +179,15 @@ pub fn remove_font_tag(conn: &Connection, font_id: &str, tag_id: i64) -> Result<
 pub fn set_setting(conn: &Connection, key: &str, value: &str) -> Result<(), String> {
     if !ALLOWED_SETTINGS.contains(&key) {
         return Err(format!("Unknown setting: {key}"));
+    }
+    // Valores cerrados: el frontend no puede guardar cualquier cosa en estos ajustes.
+    let valid = match key {
+        "theme" => ["light", "dark", "system"].contains(&value),
+        "check_updates" => ["true", "false"].contains(&value),
+        _ => true,
+    };
+    if !valid {
+        return Err(format!("Invalid value for {key}"));
     }
     put_setting(conn, key, value).map_err(db_err)
 }

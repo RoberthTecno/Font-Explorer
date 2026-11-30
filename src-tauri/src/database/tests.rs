@@ -278,3 +278,19 @@ fn export_lists_files_only_for_requested_present_families() {
         "más de 500 ids: se trocean"
     );
 }
+
+#[test]
+fn theme_and_update_preferences_are_validated_and_persisted() {
+    let db = Db::open_in_memory().unwrap();
+    db.with(|c| -> Result<(), String> {
+        user_store::set_setting(c, "theme", "dark")?;
+        user_store::set_setting(c, "check_updates", "false")?;
+        let s = user_store::user_data(c)?.settings;
+        assert_eq!(s["theme"], "dark");
+        assert_eq!(s["check_updates"], "false");
+        assert!(user_store::set_setting(c, "theme", "neon").is_err());
+        assert!(user_store::set_setting(c, "check_updates", "maybe").is_err());
+        assert_eq!(user_store::user_data(c)?.settings["theme"], "dark", "un valor inválido no pisa el anterior");
+        Ok(())
+    }).unwrap();
+}

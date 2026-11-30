@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import FilterPanel from "./FilterPanel.vue";
+import UpdateButton from "./UpdateButton.vue";
 import { isTauri } from "../services/fontService";
 import Icon from "./Icon.vue";
 import { useLibrary } from "../composables/useLibrary";
@@ -73,6 +74,8 @@ onBeforeUnmount(() => { window.removeEventListener("pointerdown", outside); wind
       </button>
       <FilterPanel v-if="filtersOpen" />
     </div>
+
+    <UpdateButton />
 
     <div ref="legendWrap" class="legend-wrap">
       <button class="icon-btn" :aria-expanded="legendOpen" aria-label="Status legend" @click="legendOpen = !legendOpen">
