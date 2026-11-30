@@ -13,31 +13,15 @@ import ComparisonView from "./components/ComparisonView.vue";
 import FontDetails from "./components/FontDetails.vue";
 import SettingsView from "./components/SettingsView.vue";
 import { useLibrary } from "./composables/useLibrary";
-import { ask } from "@tauri-apps/plugin-dialog";
-import { checkForUpdates } from "./services/updateService.js";
+import { useUpdater } from "./composables/useUpdater";
 
 const { visibleFonts, viewMode, previewSize, previewText, sidebarOpen, section, toggleFavorite, scanning, initScan,
-  openFont, openContextMenu, selectedFont, compareIds, toggleCompare } = useLibrary();
-onMounted(() => {
-  initScan();
-
-  checkForUpdates()
-    .then(async (result) => {
-      if (!result.available) return;
-      // ask() devuelve de verdad true/false. window.confirm, con el plugin de diálogos, devuelve una promesa
-      // (siempre "verdadera"), así que "Cancelar" instalaba igual.
-      const accepted = await ask(
-        `Hay una nueva versión (${result.version}) de Font Explorer. ¿Deseas actualizar?`,
-        { title: "Font Explorer", kind: "info", okLabel: "Actualizar", cancelLabel: "Ahora no" },
-      );
-      if (accepted) await result.install();
-    })
-    .catch((error) => {
-      console.error("Error comprobando actualizaciones:", error);
-    });
+  openFont, openContextMenu, selectedFont, compareIds, toggleCompare, checkUpdates } = useLibrary();
+const { startupCheck } = useUpdater();
+onMounted(async () => {
+  await initScan(); // carga los ajustes guardados, incluido "revisar al iniciar"
+  void startupCheck(checkUpdates.value); // revisión silenciosa: solo avisa, sin ventanas emergentes
 });
-
-
 </script>
 
 

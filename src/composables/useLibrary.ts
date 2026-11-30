@@ -7,6 +7,7 @@ import type { Filters, FontFamilyItem, Section, ViewMode } from "../types/font";
 import type { CharSetDef, ScanProgress, ScanResult, ScannedFamily } from "../types/scan";
 import type { Tag, UserData } from "../types/userdata";
 import type { TransferState } from "../types/transfer";
+import { applyTheme, initialTheme, isTheme, type Theme } from "../services/theme";
 
 // Estado compartido a nivel de módulo. En Tauri la fuente de verdad es SQLite (vía comandos);
 // en un navegador normal todo vive en memoria con datos de ejemplo.
@@ -26,6 +27,8 @@ const recents = ref<string[]>(api.isTauri ? [] : [...mockRecents]);
 const section = ref<Section>({ kind: "all" });
 const search = ref("");
 const viewMode = ref<ViewMode>("grid");
+const theme = ref<Theme>(initialTheme());
+const checkUpdates = ref(true); // buscar actualizaciones al abrir (solo avisa, nunca instala solo)
 const previewSize = ref(DEFAULT_SIZE);
 const previewText = ref("");
 const sidebarOpen = ref(true);
@@ -186,7 +189,9 @@ function sectionTitle(s: Section): string {
 // ---------- Persistencia de preferencias ----------
 let prefsReady = false;
 let prefsTimer: ReturnType<typeof setTimeout> | undefined;
-watch([previewSize, previewText, viewMode], () => {
+// El tema se aplica al instante; el resto de preferencias se guardan con un pequeño retraso.
+watch(theme, (t) => applyTheme(t));
+watch([previewSize, previewText, viewMode, theme, checkUpdates], () => {
   if (!api.isTauri || !prefsReady) return;
   clearTimeout(prefsTimer);
   prefsTimer = setTimeout(() => {
@@ -194,6 +199,8 @@ watch([previewSize, previewText, viewMode], () => {
     save("preview_size", String(previewSize.value));
     save("preview_text", previewText.value);
     save("view_mode", viewMode.value);
+    save("theme", theme.value);
+    save("check_updates", String(checkUpdates.value));
   }, 300);
 });
 
@@ -221,6 +228,8 @@ function applyUserData(ud: UserData) {
   const size = Number(ud.settings.preview_size);
   if (size >= 16 && size <= 72) previewSize.value = size;
   if (ud.settings.preview_text !== undefined) previewText.value = ud.settings.preview_text;
+  if (isTheme(ud.settings.theme)) theme.value = ud.settings.theme;
+  if (ud.settings.check_updates === "false") checkUpdates.value = false;
   if (ud.settings.view_mode === "grid" || ud.settings.view_mode === "list") viewMode.value = ud.settings.view_mode;
 }
 
@@ -330,7 +339,7 @@ async function removeTagFromFont(fontId: string, tagId: number) {
 
 export function useLibrary() {
   return {
-    fonts, section, search, viewMode, previewSize, previewText, sidebarOpen,
+    theme, checkUpdates, fonts, section, search, viewMode, previewSize, previewText, sidebarOpen,
     visibleFonts, toggleFavorite, sectionTitle, selectedId, selectedFont, charSets, openFont,
     scanning, scanProgress, lastScan, initScan, rescan, cancelScan,
     tags, sortedTags, tagsOf, createTag, renameTag, deleteTag, addTagToFont, removeTagFromFont,
