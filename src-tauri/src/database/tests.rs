@@ -290,7 +290,12 @@ fn theme_and_update_preferences_are_validated_and_persisted() {
         assert_eq!(s["check_updates"], "false");
         assert!(user_store::set_setting(c, "theme", "neon").is_err());
         assert!(user_store::set_setting(c, "check_updates", "maybe").is_err());
-        assert_eq!(user_store::user_data(c)?.settings["theme"], "dark", "un valor inválido no pisa el anterior");
+        assert_eq!(
+            user_store::user_data(c)?.settings["theme"],
+            "dark",
+            "un valor inválido no pisa el anterior"
+        );
         Ok(())
-    }).unwrap();
+    })
+    .unwrap();
 }

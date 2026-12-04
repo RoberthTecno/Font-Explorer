@@ -1,6 +1,13 @@
 //! Importar fuentes (instalarlas para el usuario actual) y exportar fuentes de la biblioteca.
 use crate::database::{scan_store, Db};
-use crate::fonts::{transfer, winfonts};
+use crate::fonts::transfer;
+
+#[cfg(windows)]
+use crate::fonts::winfonts as platform_fonts;
+
+#[cfg(target_os = "linux")]
+use crate::fonts::linuxfonts as platform_fonts;
+
 use serde::Serialize;
 use std::path::PathBuf;
 use tauri::{AppHandle, Emitter, State};
@@ -37,16 +44,20 @@ fn summarize(items: Vec<transfer::ItemResult>, folder: String) -> TransferResult
 
 /// Copia las fuentes elegidas a la carpeta de fuentes del usuario y las registra en Windows.
 /// No requiere administrador y no modifica ni mueve los archivos originales.
+
 #[tauri::command]
 pub async fn install_fonts(app: AppHandle, paths: Vec<String>) -> Result<TransferResult, String> {
-    let dest = winfonts::user_fonts_dir().ok_or("Could not locate your fonts folder")?;
+    let dest = platform_fonts::user_fonts_dir().ok_or("Could not locate your fonts folder")?;
+
     let folder = dest.to_string_lossy().to_string();
+
     let items = tauri::async_runtime::spawn_blocking(move || {
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
+
         transfer::install_files(
             &paths,
             &dest,
-            &winfonts::register_user_font,
+            &platform_fonts::register_user_font,
             |processed, total| {
                 let _ = app.emit("transfer-progress", Progress { processed, total });
             },
@@ -54,6 +65,7 @@ pub async fn install_fonts(app: AppHandle, paths: Vec<String>) -> Result<Transfe
     })
     .await
     .map_err(|e| e.to_string())?;
+
     Ok(summarize(items, folder))
 }
 

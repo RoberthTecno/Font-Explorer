@@ -5,7 +5,13 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 /// Preferencias que el frontend puede guardar.
-const ALLOWED_SETTINGS: [&str; 5] = ["preview_size", "preview_text", "view_mode", "theme", "check_updates"];
+const ALLOWED_SETTINGS: [&str; 5] = [
+    "preview_size",
+    "preview_text",
+    "view_mode",
+    "theme",
+    "check_updates",
+];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Tag {

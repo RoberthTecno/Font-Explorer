@@ -6,3 +6,6 @@ pub mod scanner;
 pub mod transfer;
 pub mod types;
 pub mod winfonts;
+
+#[cfg(target_os = "linux")]
+pub mod linuxfonts;
