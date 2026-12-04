@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import SampleChips from "./SampleChips.vue";
-import { SAMPLE_EN } from "../data/sampleTexts";
+import { sampleFor } from "../data/sampleTexts";
+import { locale, t, td } from "../i18n";
+import type { AnalysisStatus } from "../types/font";
 import { useLibrary } from "../composables/useLibrary";
 import { compareLayout } from "../services/compareLayout";
 import { faceCoverage, faceStatus, familyWeights, representativeFace, weightLabel } from "../services/analysis";
@@ -12,7 +14,7 @@ import type { FaceInfo, FamilyFile } from "../types/scan";
 const { fonts, compareIds, compareOpen, closeCompare, toggleCompare, charSets, previewText } = useLibrary();
 
 interface FaceRow { key: string; file: FamilyFile; face: FaceInfo }
-const DEFAULT_TEXT = SAMPLE_EN;
+const defaultText = () => sampleFor(locale.value);
 const text = ref("");
 const size = ref(48);
 const faceKeys = ref<Record<string, string>>({});
@@ -42,7 +44,7 @@ const styleFor = (f: FontFamilyItem) => {
   const r = current(f);
   return previewStyle(f.cssFamily, r ? descOf(r.file, r.face) : null, size.value);
 };
-const styleName = (face: FaceInfo) => (face.isItalic ? "Italic" : face.isOblique ? "Oblique" : "Normal");
+const styleName = (face: FaceInfo) => (face.isItalic ? t("style.italic") : face.isOblique ? t("style.oblique") : t("style.normal"));
 
 function summary(f: FontFamilyItem) {
   const r = current(f);
@@ -55,14 +57,14 @@ function summary(f: FontFamilyItem) {
   const status = faceStatus(r.face, charSets.value);
   return {
     status,
-    spanish: missing.length ? `Missing: ${missing.join(" ")}` : "Complete",
+    spanish: missing.length ? t("det.spanishMissing", { chars: missing.join(" ") }) : t("cmp.complete"),
     symbols: total ? `${have} of ${total}` : "—",
     weights: familyWeights(f.scanned).map(weightLabel).join(", "),
   };
 }
-const statusText = { full: "Meets the selected set", partial: "Partial coverage", none: "None of the selected set", unanalyzed: "Not analyzed" } as const;
+const statusText = (s: AnalysisStatus) => td(s === "full" ? "status.fullShort" : `status.${s}`);
 
-watch(compareOpen, (open) => { if (open && !text.value) text.value = previewText.value || DEFAULT_TEXT; });
+watch(compareOpen, (open) => { if (open && !text.value) text.value = previewText.value || defaultText(); });
 // Se cargan los archivos reales de todas las variantes de las fuentes comparadas.
 watch([compareOpen, columns], () => {
   if (!compareOpen.value) return;
@@ -77,35 +79,35 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 </script>
 
 <template>
-  <div v-if="compareOpen" class="cmp" role="dialog" aria-modal="true" aria-label="Compare fonts">
+  <div v-if="compareOpen" class="cmp" role="dialog" aria-modal="true" :aria-label="t('cmp.title')">
     <header class="cmp__head">
-      <h2>Compare fonts <span class="muted">({{ columns.length }})</span></h2>
-      <input v-model="text" class="cmp__text" aria-label="Comparison text" placeholder="Type your own text…" />
+      <h2>{{ t('cmp.title') }} <span class="muted">({{ columns.length }})</span></h2>
+      <input v-model="text" class="cmp__text" :aria-label="t('cmp.textAria')" :placeholder="t('det.typeText')" />
       <SampleChips @pick="text = $event" />
-      <label class="cmp__size"><span class="muted">Size</span><input v-model.number="size" type="range" min="16" max="120" aria-label="Comparison size" /><output>{{ size }}</output></label>
-      <button class="btn" @click="closeCompare">Close</button>
+      <label class="cmp__size"><span class="muted">{{ t('det.size') }}</span><input v-model.number="size" type="range" min="16" max="120" :aria-label="t('cmp.sizeAria')" /><output>{{ size }}</output></label>
+      <button class="btn" @click="closeCompare">{{ t('cmp.close') }}</button>
     </header>
 
     <div class="cmp__cols" :class="`cmp__cols--${layout.kind}`" :style="gridStyle">
       <section v-for="f in columns" :key="f.id" class="cmp__col">
         <header class="cmp__colhead">
           <strong class="cmp__name">{{ f.familyName }}</strong>
-          <button class="icon-btn icon-btn--sm" :aria-label="`Remove ${f.familyName} from comparison`" @click="toggleCompare(f.id)">✕</button>
+          <button class="icon-btn icon-btn--sm" :aria-label="t('cmp.remove', { name: f.familyName })" @click="toggleCompare(f.id)">✕</button>
         </header>
-        <select v-if="rowsOf(f).length > 1" :value="current(f)?.key" :aria-label="`Variant of ${f.familyName}`"
+        <select v-if="rowsOf(f).length > 1" :value="current(f)?.key" :aria-label="t('cmp.variantOf', { name: f.familyName })"
           @change="faceKeys[f.id] = ($event.target as HTMLSelectElement).value">
           <option v-for="r in rowsOf(f)" :key="r.key" :value="r.key">
             {{ r.face.subfamilyName }} — {{ weightLabel(r.face.weightClass) }}, {{ styleName(r.face) }}
           </option>
         </select>
-        <p class="cmp__sample" :style="styleFor(f)">{{ text || DEFAULT_TEXT }}</p>
+        <p class="cmp__sample" :style="styleFor(f)">{{ text || defaultText() }}</p>
         <dl v-if="summary(f)" class="cmp__facts">
-          <dt>Status</dt><dd><span class="dot" :class="`dot--${summary(f)!.status}`" /> {{ statusText[summary(f)!.status] }}</dd>
-          <dt>Spanish</dt><dd>{{ summary(f)!.spanish }}</dd>
-          <dt>Symbols</dt><dd>{{ summary(f)!.symbols }}</dd>
-          <dt>Weights</dt><dd>{{ summary(f)!.weights }}</dd>
+          <dt>{{ t('cmp.status') }}</dt><dd><span class="dot" :class="`dot--${summary(f)!.status}`" /> {{ statusText(summary(f)!.status) }}</dd>
+          <dt>{{ t('det.spanish') }}</dt><dd>{{ summary(f)!.spanish }}</dd>
+          <dt>{{ t('det.symbols') }}</dt><dd>{{ summary(f)!.symbols }}</dd>
+          <dt>{{ t('det.weights') }}</dt><dd>{{ summary(f)!.weights }}</dd>
         </dl>
-        <p v-else class="muted">Not analyzed (sample data).</p>
+        <p v-else class="muted">{{ t('cmp.notAnalyzed') }}</p>
       </section>
     </div>
   </div>

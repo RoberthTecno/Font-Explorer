@@ -62,6 +62,3 @@ export function matchesFilters(item: FontFamilyItem, f: Filters, sets: CharSetDe
   const faces = allFaces(fam);
   return coverageChecks(f).every((check) => faces.some((face) => faceCovers(face, sets, check)));
 }
-
-export const resultsLabel = (shown: number, total: number) =>
-  `Showing ${shown} ${shown === 1 ? "font" : "fonts"} out of ${total}`;

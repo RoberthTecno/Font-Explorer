@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useLibrary } from "../composables/useLibrary";
+import { t } from "../i18n";
 
 const { contextMenu: menu, closeContextMenu: close, fonts, sortedTags, tagsOf, toggleFavorite, openFont,
   createTag, addTagToFont, removeTagFromFont, compareIds, toggleCompare } = useLibrary();
@@ -73,25 +74,25 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="menu && font" ref="el" class="ctx" role="menu" :aria-label="`Actions for ${font.familyName}`"
+  <div v-if="menu && font" ref="el" class="ctx" role="menu" :aria-label="t('ctx.aria', { name: font.familyName })"
     :style="{ left: pos.left + 'px', top: pos.top + 'px' }" @contextmenu.prevent>
     <p class="ctx__title">{{ font.familyName }}</p>
     <button class="ctx__item" role="menuitem" @click="toggleFavorite(font.id); close()">
-      {{ font.isFavorite ? "★ Remove from favorites" : "☆ Add to favorites" }}
+      {{ font.isFavorite ? t('ctx.removeFav') : t('ctx.addFav') }}
     </button>
-    <button class="ctx__item" role="menuitem" @click="openFont(font.id); close()">Show details…</button>
+    <button class="ctx__item" role="menuitem" @click="openFont(font.id); close()">{{ t('ctx.details') }}</button>
     <button class="ctx__item" role="menuitem" @click="toggleCompare(font.id); close()">
-      {{ compareIds.includes(font.id) ? "Remove from comparison" : "Add to comparison" }}
+      {{ compareIds.includes(font.id) ? t('ctx.removeCompare') : t('ctx.addCompare') }}
     </button>
     <hr />
-    <p class="ctx__label">Tags</p>
+    <p class="ctx__label">{{ t('tags.title') }}</p>
     <div class="ctx__tags">
-      <button v-for="t in sortedTags" :key="t.id" class="ctx__item" role="menuitemcheckbox" :aria-checked="assigned.has(t.id)" @click="toggleTag(t.id)">
-        <span class="ctx__check" aria-hidden="true">{{ assigned.has(t.id) ? "✓" : "" }}</span>{{ t.name }}
+      <button v-for="tag in sortedTags" :key="tag.id" class="ctx__item" role="menuitemcheckbox" :aria-checked="assigned.has(tag.id)" @click="toggleTag(tag.id)">
+        <span class="ctx__check" aria-hidden="true">{{ assigned.has(tag.id) ? "✓" : "" }}</span>{{ tag.name }}
       </button>
-      <p v-if="!sortedTags.length" class="ctx__empty">No tags yet — create one below.</p>
+      <p v-if="!sortedTags.length" class="ctx__empty">{{ t('ctx.noTags') }}</p>
     </div>
-    <input v-model="newTag" class="ctx__input" placeholder="New tag + Enter" aria-label="Create a new tag and add it to this font"
+    <input v-model="newTag" class="ctx__input" :placeholder="t('ctx.newTag')" :aria-label="t('ctx.newTagAria')"
       @keyup.enter="createAndAssign" />
     <p v-if="error" class="ctx__error" role="alert">{{ error }}</p>
   </div>

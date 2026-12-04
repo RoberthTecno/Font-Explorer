@@ -25,7 +25,7 @@ impl Drop for RunningGuard {
 pub fn start_scan(app: AppHandle, state: State<'_, Arc<ScanState>>) -> Result<(), String> {
     let state = state.inner().clone();
     if state.running.swap(true, Ordering::SeqCst) {
-        return Err("Ya hay un escaneo en curso".into());
+        return Err("scan_running".into());
     }
     state.cancel.store(false, Ordering::SeqCst);
 

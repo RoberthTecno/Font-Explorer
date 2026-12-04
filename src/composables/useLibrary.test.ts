@@ -1,10 +1,14 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { useLibrary } from "./useLibrary";
-import { emptyFilters, resultsLabel } from "../services/filters";
+import { emptyFilters } from "../services/filters";
+import { locale, t } from "../i18n";
+
+const showing = (shown: number, total: number) => t("results.showing", { shown, total, count: shown });
 
 // Fuera de Tauri la biblioteca usa los 28 datos de ejemplo: sirven para comprobar el conteo y la selección.
 const lib = useLibrary();
 beforeEach(() => {
+  locale.value = "en";
   lib.search.value = "";
   lib.section.value = { kind: "all" };
   lib.filters.value = emptyFilters();
@@ -15,10 +19,13 @@ describe("Showing X fonts out of N", () => {
   it("counts the whole library when nothing is applied", () => {
     expect(lib.totalFonts.value).toBe(28);
     expect(lib.visibleFonts.value.length).toBe(28);
-    expect(resultsLabel(28, 28)).toBe("Showing 28 fonts out of 28");
+    expect(showing(28, 28)).toBe("Showing 28 fonts out of 28");
   });
   it("uses the singular for one font", () => {
-    expect(resultsLabel(1, 28)).toBe("Showing 1 font out of 28");
+    expect(showing(1, 28)).toBe("Showing 1 font out of 28");
+    locale.value = "es";
+    expect(showing(1, 28)).toBe("Mostrando 1 fuente de 28");
+    expect(showing(5, 28)).toBe("Mostrando 5 fuentes de 28");
   });
   it("keeps the total fixed while search, section, tags, favorites and filters narrow the result", () => {
     lib.search.value = "arial";

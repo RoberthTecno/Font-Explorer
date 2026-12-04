@@ -8,6 +8,7 @@ import type { CharSetDef, ScanProgress, ScanResult, ScannedFamily } from "../typ
 import type { Tag, UserData } from "../types/userdata";
 import type { TransferState } from "../types/transfer";
 import { applyTheme, initialTheme, isTheme, type Theme } from "../services/theme";
+import { applyLocale, isLocale, locale, t, translateError } from "../i18n";
 
 // Estado compartido a nivel de módulo. En Tauri la fuente de verdad es SQLite (vía comandos);
 // en un navegador normal todo vive en memoria con datos de ejemplo.
@@ -115,7 +116,7 @@ function toggleCompare(id: string): boolean {
     return true;
   }
   if (compareIds.value.length >= MAX_COMPARE) {
-    compareNotice.value = `You can compare up to ${MAX_COMPARE} fonts at once`;
+    compareNotice.value = t("compare.max", { max: MAX_COMPARE });
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { compareNotice.value = ""; }, 2500);
     return false;
@@ -124,7 +125,7 @@ function toggleCompare(id: string): boolean {
   return true;
 }
 // ---------- Importar y exportar ----------
-const msg = (e: unknown) => (typeof e === "string" ? e : (e as Error).message);
+const msg = translateError;
 
 /** Familias a exportar: las que se muestran ahora (con filtros, etiquetas y búsqueda) o las seleccionadas con el círculo. */
 function exportTargets(scope: "shown" | "selected"): string[] {
@@ -177,12 +178,12 @@ function closeContextMenu() { contextMenu.value = null; }
 
 function sectionTitle(s: Section): string {
   switch (s.kind) {
-    case "favorites": return "Favorites";
-    case "recents": return "Recents";
-    case "smart": return variationById(s.id)?.label ?? "Smart Filter";
+    case "favorites": return t("sidebar.favorites");
+    case "recents": return t("sidebar.recents");
+    case "smart": return variationById(s.id)?.label ?? t("sidebar.smartFallback");
     case "tag": return `# ${tags.value.find((t) => t.id === s.id)?.name ?? "Tag"}`;
-    case "settings": return "Settings";
-    default: return "All Fonts";
+    case "settings": return t("sidebar.settings");
+    default: return t("sidebar.allFonts");
   }
 }
 
@@ -190,8 +191,9 @@ function sectionTitle(s: Section): string {
 let prefsReady = false;
 let prefsTimer: ReturnType<typeof setTimeout> | undefined;
 // El tema se aplica al instante; el resto de preferencias se guardan con un pequeño retraso.
-watch(theme, (t) => applyTheme(t));
-watch([previewSize, previewText, viewMode, theme, checkUpdates], () => {
+watch(theme, (th) => applyTheme(th));
+watch(locale, (l) => applyLocale(l));
+watch([previewSize, previewText, viewMode, theme, checkUpdates, locale], () => {
   if (!api.isTauri || !prefsReady) return;
   clearTimeout(prefsTimer);
   prefsTimer = setTimeout(() => {
@@ -201,6 +203,7 @@ watch([previewSize, previewText, viewMode, theme, checkUpdates], () => {
     save("view_mode", viewMode.value);
     save("theme", theme.value);
     save("check_updates", String(checkUpdates.value));
+    save("language", locale.value);
   }, 300);
 });
 
@@ -230,6 +233,7 @@ function applyUserData(ud: UserData) {
   if (ud.settings.preview_text !== undefined) previewText.value = ud.settings.preview_text;
   if (isTheme(ud.settings.theme)) theme.value = ud.settings.theme;
   if (ud.settings.check_updates === "false") checkUpdates.value = false;
+  if (isLocale(ud.settings.language)) locale.value = ud.settings.language;
   if (ud.settings.view_mode === "grid" || ud.settings.view_mode === "list") viewMode.value = ud.settings.view_mode;
 }
 
@@ -287,11 +291,11 @@ function openFont(id: string) {
 
 // ---------- Etiquetas ----------
 async function call<T>(p: Promise<T>): Promise<T> {
-  try { return await p; } catch (e) { throw new Error(typeof e === "string" ? e : (e as Error).message); }
+  try { return await p; } catch (e) { throw new Error(translateError(e)); }
 }
 function cleanName(name: string): string {
   const n = name.trim();
-  if (!n) throw new Error("Tag name can't be empty");
+  if (!n) throw new Error(t("err.tag_name_empty"));
   return n;
 }
 const nameTaken = (n: string, exceptId?: number) =>
@@ -303,7 +307,7 @@ async function createTag(name: string): Promise<Tag> {
   if (api.isTauri) {
     tag = await call(api.createTag(n, null));
   } else {
-    if (nameTaken(n)) throw new Error("A tag with that name already exists");
+    if (nameTaken(n)) throw new Error(t("err.tag_name_taken"));
     tag = { id: ++localTagSeq, name: n, color: null };
   }
   tags.value = [...tags.value, tag];
@@ -313,7 +317,7 @@ async function createTag(name: string): Promise<Tag> {
 async function renameTag(id: number, name: string) {
   const n = cleanName(name);
   if (api.isTauri) await call(api.renameTag(id, n));
-  else if (nameTaken(n, id)) throw new Error("A tag with that name already exists");
+  else if (nameTaken(n, id)) throw new Error(t("err.tag_name_taken"));
   tags.value = tags.value.map((t) => (t.id === id ? { ...t, name: n } : t));
 }
 

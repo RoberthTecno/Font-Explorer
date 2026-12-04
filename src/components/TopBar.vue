@@ -4,6 +4,7 @@ import FilterPanel from "./FilterPanel.vue";
 import UpdateButton from "./UpdateButton.vue";
 import { isTauri } from "../services/fontService";
 import Icon from "./Icon.vue";
+import { t } from "../i18n";
 import { useLibrary } from "../composables/useLibrary";
 
 const { viewMode, previewSize, search, sidebarOpen, section, sectionTitle, activeFilterCount, startImport, startExport, exportTargets } = useLibrary();
@@ -28,49 +29,49 @@ onBeforeUnmount(() => { window.removeEventListener("pointerdown", outside); wind
 
 <template>
   <header class="topbar">
-    <button class="icon-btn" :aria-pressed="sidebarOpen" aria-label="Toggle sidebar" @click="sidebarOpen = !sidebarOpen">
+    <button class="icon-btn" :aria-pressed="sidebarOpen" :aria-label="t('top.toggleSidebar')" @click="sidebarOpen = !sidebarOpen">
       <Icon name="sidebar" />
     </button>
     <h1 class="topbar__title">{{ sectionTitle(section) }}</h1>
 
-    <label class="size" title="Preview size">
+    <label class="size" :title="t('top.previewSize')">
       <span class="size__a size__a--s" aria-hidden="true">A</span>
-      <input v-model.number="previewSize" type="range" min="16" max="72" step="1" aria-label="Preview text size" />
+      <input v-model.number="previewSize" type="range" min="16" max="72" step="1" :aria-label="t('top.previewTextSize')" />
       <span class="size__a size__a--l" aria-hidden="true">A</span>
     </label>
 
     <div class="topbar__spacer" />
 
-    <div class="segmented" role="group" aria-label="Layout">
-      <button :class="{ on: viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" aria-label="Grid view" @click="viewMode = 'grid'">
+    <div class="segmented" role="group" :aria-label="t('top.layout')">
+      <button :class="{ on: viewMode === 'grid' }" :aria-pressed="viewMode === 'grid'" :aria-label="t('top.gridView')" @click="viewMode = 'grid'">
         <Icon name="grid" />
       </button>
-      <button :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" aria-label="List view" @click="viewMode = 'list'">
+      <button :class="{ on: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" :aria-label="t('top.listView')" @click="viewMode = 'list'">
         <Icon name="list" />
       </button>
     </div>
 
-    <button class="btn btn--pill" :disabled="!isTauri" :title="isTauri ? 'Install font files (.ttf, .otf) for your Windows user' : 'Available in the desktop app'" @click="startImport">
-      Import
+    <button class="btn btn--pill" :disabled="!isTauri" :title="isTauri ? t('top.importHint') : t('top.desktopOnly')" @click="startImport">
+      {{ t('top.import') }}
     </button>
     <div ref="exportWrap" class="legend-wrap">
-      <button class="btn btn--pill" :disabled="!isTauri" :aria-expanded="exportOpen" :title="isTauri ? 'Copy font files to a folder' : 'Available in the desktop app'" @click="exportOpen = !exportOpen">
-        Export
+      <button class="btn btn--pill" :disabled="!isTauri" :aria-expanded="exportOpen" :title="isTauri ? t('top.exportHint') : t('top.desktopOnly')" @click="exportOpen = !exportOpen">
+        {{ t('top.export') }}
       </button>
-      <div v-if="exportOpen" class="legend" role="menu" aria-label="Export">
+      <div v-if="exportOpen" class="legend" role="menu" :aria-label="t('top.export')">
         <button class="ctx__item" role="menuitem" :disabled="!exportTargets('shown').length" @click="doExport('shown')">
-          Fonts shown now ({{ exportTargets('shown').length }})
+          {{ t('top.exportShown', { count: exportTargets('shown').length }) }}
         </button>
         <button class="ctx__item" role="menuitem" :disabled="!exportTargets('selected').length" @click="doExport('selected')">
-          Selected fonts ({{ exportTargets('selected').length }})
+          {{ t('top.exportSelected', { count: exportTargets('selected').length }) }}
         </button>
-        <p class="legend__note">Files are copied into one folder per family. Nothing is overwritten.</p>
+        <p class="legend__note">{{ t('top.exportNote') }}</p>
       </div>
     </div>
 
     <div ref="filtersWrap" class="legend-wrap">
       <button class="btn btn--pill" :class="{ on: activeFilterCount > 0 }" :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen">
-        <Icon name="filter" :size="15" /> Filters<span v-if="activeFilterCount" class="badge">{{ activeFilterCount }}</span>
+        <Icon name="filter" :size="15" /> {{ t('top.filters') }}<span v-if="activeFilterCount" class="badge">{{ activeFilterCount }}</span>
       </button>
       <FilterPanel v-if="filtersOpen" />
     </div>
@@ -78,23 +79,23 @@ onBeforeUnmount(() => { window.removeEventListener("pointerdown", outside); wind
     <UpdateButton />
 
     <div ref="legendWrap" class="legend-wrap">
-      <button class="icon-btn" :aria-expanded="legendOpen" aria-label="Status legend" @click="legendOpen = !legendOpen">
+      <button class="icon-btn" :aria-expanded="legendOpen" :aria-label="t('legend.aria')" @click="legendOpen = !legendOpen">
         <Icon name="info" />
       </button>
-      <div v-if="legendOpen" class="legend" role="dialog" aria-label="Status legend">
-        <p class="legend__title">Analysis status</p>
-        <p class="legend__note">Selected set: A–Z, a–z and Spanish characters (á é í ó ú ñ ü ¿ ¡).</p>
-        <p><span class="dot dot--full" /> Meets the selected character set</p>
-        <p><span class="dot dot--partial" /> Partial coverage</p>
-        <p><span class="dot dot--none" /> None of the selected set</p>
-        <p><span class="dot dot--unanalyzed" /> Not analyzed or unavailable</p>
-        <p class="legend__note">Sample data (browser preview) is never analyzed.</p>
+      <div v-if="legendOpen" class="legend" role="dialog" :aria-label="t('legend.aria')">
+        <p class="legend__title">{{ t('legend.title') }}</p>
+        <p class="legend__note">{{ t('legend.set') }}</p>
+        <p><span class="dot dot--full" /> {{ t('status.full') }}</p>
+        <p><span class="dot dot--partial" /> {{ t('status.partial') }}</p>
+        <p><span class="dot dot--none" /> {{ t('status.none') }}</p>
+        <p><span class="dot dot--unanalyzed" /> {{ t('legend.unavailable') }}</p>
+        <p class="legend__note">{{ t('legend.sample') }}</p>
       </div>
     </div>
 
     <label class="search">
       <Icon name="search" :size="16" />
-      <input v-model="search" type="search" placeholder="Search" aria-label="Search fonts by name" />
+      <input v-model="search" type="search" :placeholder="t('top.search')" :aria-label="t('top.searchAria')" />
     </label>
   </header>
 </template>

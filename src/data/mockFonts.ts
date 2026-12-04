@@ -60,12 +60,13 @@ export const mockTags = [
   "Manuscrita", "Serif", "Sans Serif", "Display",
 ];
 
-export const previewChips: { label: string; text: string }[] = [
-  { label: "123", text: "0123456789" },
-  { label: "ABC", text: "ABCDEFGHIJKLMNOPQRSTUVWXYZ" },
-  { label: "abc", text: "abcdefghijklmnopqrstuvwxyz" },
-  { label: "fox", text: SAMPLE_EN },
-  { label: "español", text: SAMPLE_ES },
-  { label: "lorem", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit" },
-  { label: "symbols", text: "© ® ™ € £ ¥ § ¶ † ‡ • ← → ★ ♥" },
+/** Atajos de la barra de vista previa; la etiqueta sale del diccionario: previewChip.<key>. */
+export const previewChips: { key: "digits" | "upper" | "lower" | "en" | "es" | "lorem" | "symbols"; text: string }[] = [
+  { key: "digits", text: "0123456789" },
+  { key: "upper", text: "ABCDEFGHIJKLMNOPQRSTUVWXYZ" },
+  { key: "lower", text: "abcdefghijklmnopqrstuvwxyz" },
+  { key: "en", text: SAMPLE_EN },
+  { key: "es", text: SAMPLE_ES },
+  { key: "lorem", text: "Lorem ipsum dolor sit amet, consectetur adipiscing elit" },
+  { key: "symbols", text: "© ® ™ € £ ¥ § ¶ † ‡ • ← → ★ ♥" },
 ];

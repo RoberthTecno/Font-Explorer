@@ -5,7 +5,14 @@ use serde::Serialize;
 use std::collections::HashMap;
 
 /// Preferencias que el frontend puede guardar.
-const ALLOWED_SETTINGS: [&str; 5] = ["preview_size", "preview_text", "view_mode", "theme", "check_updates"];
+const ALLOWED_SETTINGS: [&str; 6] = [
+    "preview_size",
+    "preview_text",
+    "view_mode",
+    "theme",
+    "check_updates",
+    "language",
+];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Tag {
@@ -68,7 +75,7 @@ pub fn user_data(conn: &Connection) -> Result<UserData, String> {
         })
         .map_err(db_err)?;
     let settings = conn
-        .prepare("SELECT key, value FROM settings WHERE key IN ('preview_size','preview_text','view_mode','theme','check_updates')")
+        .prepare("SELECT key, value FROM settings WHERE key IN ('preview_size','preview_text','view_mode','theme','check_updates','language')")
         .and_then(|mut s| s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect())
         .map_err(db_err)?;
     Ok(UserData {
@@ -88,7 +95,7 @@ pub fn set_favorite(conn: &Connection, font_id: &str, value: bool) -> Result<(),
         )
         .map_err(db_err)?;
     if n == 0 {
-        Err("Font not found".into())
+        Err("font_not_found".into())
     } else {
         Ok(())
     }
@@ -106,7 +113,7 @@ pub fn mark_opened(conn: &Connection, font_id: &str) -> Result<(), String> {
 fn clean_name(name: &str) -> Result<&str, String> {
     let n = name.trim();
     if n.is_empty() {
-        Err("Tag name can't be empty".into())
+        Err("tag_name_empty".into())
     } else {
         Ok(n)
     }
@@ -115,7 +122,7 @@ fn clean_name(name: &str) -> Result<&str, String> {
 fn tag_err(e: rusqlite::Error) -> String {
     match &e {
         rusqlite::Error::SqliteFailure(f, _) if f.code == ErrorCode::ConstraintViolation => {
-            "A tag with that name already exists".into()
+            "tag_name_taken".into()
         }
         _ => e.to_string(),
     }
@@ -141,7 +148,7 @@ pub fn rename_tag(conn: &Connection, id: i64, name: &str) -> Result<(), String> 
         .execute("UPDATE tags SET name = ?1 WHERE id = ?2", params![name, id])
         .map_err(tag_err)?;
     if n == 0 {
-        Err("Tag not found".into())
+        Err("tag_not_found".into())
     } else {
         Ok(())
     }
@@ -160,7 +167,7 @@ pub fn add_font_tag(conn: &Connection, font_id: &str, tag_id: i64) -> Result<(),
     )
     .map_err(|e| match e {
         rusqlite::Error::SqliteFailure(f, _) if f.code == ErrorCode::ConstraintViolation => {
-            "Font or tag not found".to_string()
+            "font_or_tag_not_found".to_string()
         }
         other => other.to_string(),
     })?;
@@ -178,16 +185,17 @@ pub fn remove_font_tag(conn: &Connection, font_id: &str, tag_id: i64) -> Result<
 
 pub fn set_setting(conn: &Connection, key: &str, value: &str) -> Result<(), String> {
     if !ALLOWED_SETTINGS.contains(&key) {
-        return Err(format!("Unknown setting: {key}"));
+        return Err("unknown_setting".into());
     }
     // Valores cerrados: el frontend no puede guardar cualquier cosa en estos ajustes.
     let valid = match key {
         "theme" => ["light", "dark", "system"].contains(&value),
         "check_updates" => ["true", "false"].contains(&value),
+        "language" => ["en", "es"].contains(&value),
         _ => true,
     };
     if !valid {
-        return Err(format!("Invalid value for {key}"));
+        return Err("invalid_setting_value".into());
     }
     put_setting(conn, key, value).map_err(db_err)
 }

@@ -2,6 +2,7 @@
 import { ref } from "vue";
 import Icon from "./Icon.vue";
 import { useLibrary } from "../composables/useLibrary";
+import { t } from "../i18n";
 
 const { sortedTags, section, createTag, renameTag, deleteTag } = useLibrary();
 const vFocus = { mounted: (el: HTMLElement) => el.focus() };
@@ -26,33 +27,33 @@ function cancelAll() { creating.value = false; editingId.value = null; confirmId
 <template>
   <div class="taglist">
     <div class="taglist__head">
-      <h2 class="sidebar__heading">Tags</h2>
-      <button class="icon-btn icon-btn--sm" aria-label="New tag" @click="creating = true; error = ''"><Icon name="plus" :size="15" /></button>
+      <h2 class="sidebar__heading">{{ t('tags.title') }}</h2>
+      <button class="icon-btn icon-btn--sm" :aria-label="t('tags.new')" @click="creating = true; error = ''"><Icon name="plus" :size="15" /></button>
     </div>
-    <input v-if="creating" v-model="newName" v-focus class="taglist__input" placeholder="Tag name" aria-label="New tag name"
+    <input v-if="creating" v-model="newName" v-focus class="taglist__input" :placeholder="t('tags.namePlaceholder')" :aria-label="t('tags.newNameAria')"
       @keyup.enter="submitNew" @keyup.esc="cancelAll" />
     <p v-if="error" class="taglist__error" role="alert">{{ error }}</p>
 
     <ul class="nav nav--scroll">
-      <li v-for="t in sortedTags" :key="t.id" class="tagrow">
-        <input v-if="editingId === t.id" v-model="editName" v-focus class="taglist__input" aria-label="Tag name"
+      <li v-for="tag in sortedTags" :key="tag.id" class="tagrow">
+        <input v-if="editingId === tag.id" v-model="editName" v-focus class="taglist__input" :aria-label="t('tags.nameAria')"
           @keyup.enter="submitEdit" @keyup.esc="cancelAll" />
-        <div v-else-if="confirmId === t.id" class="tagrow__confirm" role="alertdialog">
-          <span>Delete “{{ t.name }}”?</span>
-          <button class="btn" @click="confirmDelete(t.id)">Delete</button>
-          <button class="btn" @click="cancelAll">Keep</button>
+        <div v-else-if="confirmId === tag.id" class="tagrow__confirm" role="alertdialog">
+          <span>{{ t('tags.deleteConfirm', { name: tag.name }) }}</span>
+          <button class="btn" @click="confirmDelete(tag.id)">{{ t('tags.delete') }}</button>
+          <button class="btn" @click="cancelAll">{{ t('tags.keep') }}</button>
         </div>
         <template v-else>
-          <button class="nav__item" :class="{ active: section.kind === 'tag' && section.id === t.id }" @click="section = { kind: 'tag', id: t.id }">
-            <Icon name="tag" /><span>{{ t.name }}</span>
+          <button class="nav__item" :class="{ active: section.kind === 'tag' && section.id === tag.id }" @click="section = { kind: 'tag', id: tag.id }">
+            <Icon name="tag" /><span>{{ tag.name }}</span>
           </button>
           <span class="tagrow__actions">
-            <button class="icon-btn icon-btn--sm" :aria-label="`Rename ${t.name}`" @click="startEdit(t.id, t.name)"><Icon name="edit" :size="14" /></button>
-            <button class="icon-btn icon-btn--sm" :aria-label="`Delete ${t.name}`" @click="confirmId = t.id; editingId = null"><Icon name="close" :size="14" /></button>
+            <button class="icon-btn icon-btn--sm" :aria-label="t('tags.renameAria', { name: tag.name })" @click="startEdit(tag.id, tag.name)"><Icon name="edit" :size="14" /></button>
+            <button class="icon-btn icon-btn--sm" :aria-label="t('tags.deleteAria', { name: tag.name })" @click="confirmId = tag.id; editingId = null"><Icon name="close" :size="14" /></button>
           </span>
         </template>
       </li>
     </ul>
-    <p v-if="!sortedTags.length && !creating" class="taglist__empty">No tags yet. Use + to create one.</p>
+    <p v-if="!sortedTags.length && !creating" class="taglist__empty">{{ t('tags.empty') }}</p>
   </div>
 </template>

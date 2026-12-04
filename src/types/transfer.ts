@@ -1,7 +1,10 @@
 export interface TransferItem {
   name: string;
   status: "done" | "skipped" | "error";
-  message: string;
+  /** Código estable (tr.code.<code>) que se traduce en pantalla. */
+  code: string;
+  /** Dato variable del código (familia, carpeta, error del sistema). */
+  detail: string;
 }
 
 /** Espejo de TransferResult (src-tauri/src/commands/transfer.rs). */

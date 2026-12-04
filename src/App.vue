@@ -14,6 +14,7 @@ import FontDetails from "./components/FontDetails.vue";
 import SettingsView from "./components/SettingsView.vue";
 import { useLibrary } from "./composables/useLibrary";
 import { useUpdater } from "./composables/useUpdater";
+import { t } from "./i18n";
 
 const { visibleFonts, viewMode, previewSize, previewText, sidebarOpen, section, toggleFavorite, scanning, initScan,
   openFont, openContextMenu, selectedFont, compareIds, toggleCompare, checkUpdates } = useLibrary();
@@ -39,12 +40,12 @@ onMounted(async () => {
         <template v-else>
           <section v-if="visibleFonts.length === 0" class="empty">
             <template v-if="scanning">
-              <h2>Scanning your fonts…</h2>
-              <p>They will appear here as soon as the scan finishes.</p>
+              <h2>{{ t('app.empty.scanning.title') }}</h2>
+              <p>{{ t('app.empty.scanning.text') }}</p>
             </template>
             <template v-else>
-              <h2>No fonts here</h2>
-              <p>Try another search or pick a different section from the sidebar.</p>
+              <h2>{{ t('app.empty.none.title') }}</h2>
+              <p>{{ t('app.empty.none.text') }}</p>
             </template>
           </section>
           <div v-else class="library" :style="{ '--preview-size': previewSize + 'px' }" :class="[viewMode === 'list' ? 'library--list' : 'library--grid', { 'library--selecting': compareIds.length > 0 }]">

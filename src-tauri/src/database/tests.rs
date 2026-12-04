@@ -149,7 +149,7 @@ fn tag_rules() {
         assert_eq!(t.name, "Print");
         assert!(user_store::create_tag(c, "print", None)
             .unwrap_err()
-            .contains("already exists"));
+            == "tag_name_taken");
         assert!(user_store::create_tag(c, "   ", None).is_err());
         let u = user_store::create_tag(c, "Web", None)?;
         assert!(user_store::rename_tag(c, u.id, "PRINT").is_err());
@@ -293,4 +293,20 @@ fn theme_and_update_preferences_are_validated_and_persisted() {
         assert_eq!(user_store::user_data(c)?.settings["theme"], "dark", "un valor inválido no pisa el anterior");
         Ok(())
     }).unwrap();
+}
+
+#[test]
+fn language_preference_is_validated_and_error_codes_are_stable() {
+    let db = Db::open_in_memory().unwrap();
+    db.with(|c| -> Result<(), String> {
+        user_store::set_setting(c, "language", "es")?;
+        assert_eq!(user_store::user_data(c)?.settings["language"], "es");
+        assert_eq!(user_store::set_setting(c, "language", "fr").unwrap_err(), "invalid_setting_value");
+        assert_eq!(user_store::set_setting(c, "nope", "x").unwrap_err(), "unknown_setting");
+        assert_eq!(user_store::create_tag(c, "  ", None).unwrap_err(), "tag_name_empty");
+        assert_eq!(user_store::set_favorite(c, "ghost", true).unwrap_err(), "font_not_found");
+        assert_eq!(user_store::rename_tag(c, 999, "x").unwrap_err(), "tag_not_found");
+        Ok(())
+    })
+    .unwrap();
 }

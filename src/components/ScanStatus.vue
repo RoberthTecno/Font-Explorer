@@ -2,6 +2,7 @@
 import { computed, ref } from "vue";
 import { isTauri } from "../services/fontService";
 import { useLibrary } from "../composables/useLibrary";
+import { t, td } from "../i18n";
 
 const { scanning, scanProgress, lastScan, rescan, cancelScan } = useLibrary();
 const showErrors = ref(false);
@@ -18,36 +19,36 @@ const pct = computed(() => {
   const p = scanProgress.value;
   return p && p.total > 0 ? Math.round((p.processed / p.total) * 100) : 0;
 });
-const kindLabel = { missing: "Missing", unreadable: "Unreadable", invalid: "Invalid font" } as const;
+/** El tipo de error se traduce; el detalle del sistema (si lo hay) se muestra tal cual. */
+const errorText = (kind: string, message: string) =>
+  td(`scan.kind.${kind}`, undefined, kind) + (kind !== "missing" && message ? `: ${message}` : "");
 </script>
 
 <template>
-  <div v-if="!isTauri" class="scan scan--note">
-    Browser preview: showing sample data. Run the desktop app to scan your installed fonts.
-  </div>
+  <div v-if="!isTauri" class="scan scan--note">{{ t("scan.browserNote") }}</div>
   <div v-else-if="scanning" class="scan" role="status">
-    <span>Scanning fonts… {{ scanProgress?.processed ?? 0 }} of {{ scanProgress?.total ?? "…" }} files</span>
-    <progress :value="pct" max="100" aria-label="Scan progress" />
-    <span v-if="scanProgress?.errors" class="scan__err">{{ scanProgress.errors }} errors</span>
-    <button class="btn" @click="cancelScan">Cancel</button>
+    <span>{{ t("scan.scanning", { processed: scanProgress?.processed ?? 0, total: scanProgress?.total ?? "…" }) }}</span>
+    <progress :value="pct" max="100" :aria-label="t('scan.progressAria')" />
+    <span v-if="scanProgress?.errors" class="scan__err">{{ t("scan.errorsLive", { count: scanProgress.errors }) }}</span>
+    <button class="btn" @click="cancelScan">{{ t("scan.cancel") }}</button>
   </div>
   <div v-else-if="lastScan" class="scan">
     <span>
-      {{ lastScan.families.length }} families from {{ lastScan.filesOk }} files
-      <template v-if="lastScan.cancelled"> (scan cancelled, partial results)</template>
+      {{ t("scan.summary", { families: t("count.families", { count: lastScan.families.length }), files: t("count.files", { count: lastScan.filesOk }) }) }}
+      <template v-if="lastScan.cancelled"> {{ t("scan.partial") }}</template>
     </span>
     <span v-if="errorsVisible" class="errchip">
       <button class="btn btn--link" :aria-expanded="showErrors" @click="showErrors = !showErrors">
-        {{ lastScan.errors.length }} files with errors
+        {{ t("scan.filesWithErrors", { count: lastScan.errors.length }) }}
       </button>
-      <button class="errchip__x" aria-label="Dismiss the errors notice" title="Dismiss (see Settings for details)" @click="dismissErrors">✕</button>
+      <button class="errchip__x" :aria-label="t('scan.dismissAria')" :title="t('scan.dismissTitle')" @click="dismissErrors">✕</button>
     </span>
     <span class="scan__spacer" />
-    <button class="btn" @click="rescan">Rescan</button>
+    <button class="btn" @click="rescan">{{ t("scan.rescan") }}</button>
   </div>
   <ul v-if="isTauri && showErrors && errorsVisible && lastScan && !scanning" class="scan__list">
     <li v-for="e in lastScan.errors" :key="e.path">
-      <strong>{{ e.fileName }}</strong> — {{ kindLabel[e.kind] }}: {{ e.message }}
+      <strong>{{ e.fileName }}</strong> — {{ errorText(e.kind, e.message) }}
       <span class="scan__path">{{ e.path }}</span>
     </li>
   </ul>

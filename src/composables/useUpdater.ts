@@ -3,6 +3,7 @@
 import { computed, ref } from "vue";
 import { isTauri } from "../services/fontService";
 import { checkForUpdates } from "../services/updateService";
+import { t } from "../i18n";
 
 type CheckResult = Awaited<ReturnType<typeof checkForUpdates>>;
 type Available = Extract<CheckResult, { available: true }>;
@@ -90,12 +91,12 @@ async function installNow() {
 
 const statusText = computed(() => {
   switch (status.value) {
-    case "checking": return "Checking…";
-    case "uptodate": return "You're up to date";
-    case "available": return `Version ${latestVersion.value} is available`;
-    case "installing": return "Installing…";
-    case "installed": return "Installed — restart FontExplorer";
-    case "error": return errorMessage.value || "Couldn't check for updates";
+    case "checking": return t("upd.st.checking");
+    case "uptodate": return t("upd.st.uptodate");
+    case "available": return t("upd.st.available", { version: latestVersion.value ?? "" });
+    case "installing": return t("upd.st.installing");
+    case "installed": return t("upd.st.installed");
+    case "error": return errorMessage.value || t("upd.st.error");
     default: return "—";
   }
 });

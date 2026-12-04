@@ -19,7 +19,10 @@ pub enum ItemStatus {
 pub struct ItemResult {
     pub name: String,
     pub status: ItemStatus,
-    pub message: String,
+    /// Código estable que el frontend traduce (tr.code.<code>); no es texto para mostrar.
+    pub code: String,
+    /// Dato variable del código (familia, carpeta, error del sistema); puede estar vacío.
+    pub detail: String,
 }
 
 /// Registra una fuente ya copiada: (ruta destino, nombre del valor de registro).
@@ -80,29 +83,28 @@ fn file_name_of(p: &Path) -> String {
 
 fn install_one(src: &Path, dest_dir: &Path, register: Register) -> ItemResult {
     let name = file_name_of(src);
-    let res = |status, message: String| ItemResult {
+    let res = |status, code: &str, detail: String| ItemResult {
         name: name.clone(),
         status,
-        message,
+        code: code.to_string(),
+        detail,
     };
+    let fail = |code: &str| res(ItemStatus::Error, code, String::new());
 
     if !discover::is_supported(src) {
-        return res(
-            ItemStatus::Error,
-            "Unsupported format (use .ttf, .otf, .ttc or .otc)".into(),
-        );
+        return fail("unsupported_format");
     }
     let meta = match std::fs::metadata(src) {
         Ok(m) if m.is_file() => m,
-        Ok(_) => return res(ItemStatus::Error, "Not a file".into()),
-        Err(e) => return res(ItemStatus::Error, e.to_string()),
+        Ok(_) => return fail("not_a_file"),
+        Err(e) => return res(ItemStatus::Error, "read_failed", e.to_string()),
     };
     if meta.len() > MAX_FILE_BYTES {
-        return res(ItemStatus::Error, "File is too large".into());
+        return fail("too_large");
     }
     let data = match std::fs::read(src) {
         Ok(d) => d,
-        Err(e) => return res(ItemStatus::Error, e.to_string()),
+        Err(e) => return res(ItemStatus::Error, "read_failed", e.to_string()),
     };
     // Solo se instala lo que de verdad es una fuente legible.
     let stem = src
@@ -111,27 +113,21 @@ fn install_one(src: &Path, dest_dir: &Path, register: Register) -> ItemResult {
         .unwrap_or_default();
     let faces = match metadata::parse_font_data(&data, &stem) {
         Ok(f) => f,
-        Err(_) => return res(ItemStatus::Error, "Not a valid font file".into()),
+        Err(_) => return fail("invalid_font"),
     };
     let dest = dest_dir.join(&name);
     if dest.exists() {
-        return res(
-            ItemStatus::Skipped,
-            "A font file with this name is already installed".into(),
-        );
+        return res(ItemStatus::Skipped, "already_installed", String::new());
     }
     if let Err(e) = std::fs::create_dir_all(dest_dir).and_then(|_| std::fs::write(&dest, &data)) {
-        return res(ItemStatus::Error, format!("Could not copy the file: {e}"));
+        return res(ItemStatus::Error, "copy_failed", e.to_string());
     }
     let ext = discover::extension_lower(src).unwrap_or_default();
     if let Err(e) = register(&dest, &registry_name(&faces, &ext)) {
         let _ = std::fs::remove_file(&dest); // no se deja un archivo a medias sin registrar
-        return res(
-            ItemStatus::Error,
-            format!("Could not register the font: {e}"),
-        );
+        return res(ItemStatus::Error, "register_failed", e);
     }
-    res(ItemStatus::Done, format!("Installed {}", faces[0].0))
+    res(ItemStatus::Done, "installed", faces[0].0.clone())
 }
 
 pub fn install_files(
@@ -161,19 +157,20 @@ pub fn export_files(
     for (i, (family, src)) in items.iter().enumerate() {
         progress(i, total);
         let name = file_name_of(src);
-        let res = |status, message: String| ItemResult {
+        let res = |status, code: &str, detail: String| ItemResult {
             name: name.clone(),
             status,
-            message,
+            code: code.to_string(),
+            detail,
         };
         let dir = dest.join(sanitize_name(family));
         let target = dir.join(&name);
         out.push(if target.exists() {
-            res(ItemStatus::Skipped, "Already exported".into())
+            res(ItemStatus::Skipped, "already_exported", String::new())
         } else {
             match std::fs::create_dir_all(&dir).and_then(|_| std::fs::copy(src, &target)) {
-                Ok(_) => res(ItemStatus::Done, format!("Copied to {}", dir.display())),
-                Err(e) => res(ItemStatus::Error, e.to_string()),
+                Ok(_) => res(ItemStatus::Done, "exported", dir.display().to_string()),
+                Err(e) => res(ItemStatus::Error, "copy_failed", e.to_string()),
             }
         });
     }
@@ -245,8 +242,8 @@ mod tests {
             |_, _| {},
         );
         assert_eq!(r[0].status, ItemStatus::Done, "{:?}", r[0]);
-        assert!(r[1].message.contains("valid font"));
-        assert!(r[2].message.contains("Unsupported"));
+        assert_eq!(r[1].code, "invalid_font");
+        assert_eq!(r[2].code, "unsupported_format");
         assert_eq!(r[3].status, ItemStatus::Error);
         assert!(dest.join(good.file_name().unwrap()).is_file());
         assert_eq!(
@@ -269,7 +266,8 @@ mod tests {
         let reg = |_: &Path, _: &str| Err::<(), _>("denied".to_string());
         let r = install_files(&[font.clone()], &dest, &reg, |_, _| {});
         assert_eq!(r[0].status, ItemStatus::Error);
-        assert!(r[0].message.contains("denied"));
+        assert_eq!(r[0].code, "register_failed");
+        assert!(r[0].detail.contains("denied"));
         assert!(!dest.join(font.file_name().unwrap()).exists());
     }
 

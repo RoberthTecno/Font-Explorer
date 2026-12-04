@@ -39,7 +39,7 @@ fn summarize(items: Vec<transfer::ItemResult>, folder: String) -> TransferResult
 /// No requiere administrador y no modifica ni mueve los archivos originales.
 #[tauri::command]
 pub async fn install_fonts(app: AppHandle, paths: Vec<String>) -> Result<TransferResult, String> {
-    let dest = winfonts::user_fonts_dir().ok_or("Could not locate your fonts folder")?;
+    let dest = winfonts::user_fonts_dir().ok_or("no_user_fonts_dir")?;
     let folder = dest.to_string_lossy().to_string();
     let items = tauri::async_runtime::spawn_blocking(move || {
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
@@ -68,13 +68,13 @@ pub async fn export_fonts(
 ) -> Result<TransferResult, String> {
     let dest = PathBuf::from(&destination);
     if !dest.is_dir() {
-        return Err("The destination folder does not exist".into());
+        return Err("dest_not_found".into());
     }
     let files = db
         .with(|c| scan_store::files_for_families(c, &font_ids))
         .map_err(|e| e.to_string())?;
     if files.is_empty() {
-        return Err("There are no fonts to export".into());
+        return Err("nothing_to_export".into());
     }
     let items = tauri::async_runtime::spawn_blocking(move || {
         let list: Vec<(String, PathBuf)> = files

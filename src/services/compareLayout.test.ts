@@ -25,7 +25,7 @@ describe("sample texts", () => {
     expect(SAMPLE_ES).toBe("Benjamín pidió una bebida de kiwi y fresa. Noé, sin vergüenza, la más exquisita champaña del menú");
   });
   it("are what the preview bar chips insert", () => {
-    expect(previewChips.find((c) => c.label === "fox")?.text).toBe(SAMPLE_EN);
-    expect(previewChips.find((c) => c.label === "español")?.text).toBe(SAMPLE_ES);
+    expect(previewChips.find((c) => c.key === "en")?.text).toBe(SAMPLE_EN);
+    expect(previewChips.find((c) => c.key === "es")?.text).toBe(SAMPLE_ES);
   });
 });

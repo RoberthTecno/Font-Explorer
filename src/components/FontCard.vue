@@ -4,18 +4,14 @@ import Icon from "./Icon.vue";
 import { CARD_MAX_BYTES, descOf, ensureFace, previewStyle } from "../services/fontFaces";
 import { representativeFace } from "../services/analysis";
 import type { AnalysisStatus, FontFamilyItem } from "../types/font";
+import { t, td } from "../i18n";
 
 const props = defineProps<{ font: FontFamilyItem; text: string; selected: boolean }>();
 const emit = defineEmits<{
   toggleFavorite: [id: string]; open: [id: string]; menu: [id: string, x: number, y: number]; select: [id: string];
 }>();
 
-const statusLabel: Record<AnalysisStatus, string> = {
-  full: "Meets the selected character set",
-  partial: "Partial coverage",
-  none: "None of the selected set",
-  unanalyzed: "Not analyzed",
-};
+const statusLabel = (s: AnalysisStatus) => td(`status.${s}`);
 
 // El preview se dibuja con la variante representativa y su archivo real (se carga al hacerse visible).
 const root = ref<HTMLElement | null>(null);
@@ -63,12 +59,12 @@ function keyMenu(e: KeyboardEvent) {
     @contextmenu.prevent="emit('menu', font.id, $event.clientX, $event.clientY)"
   >
     <header class="card__head">
-      <span class="dot" :class="`dot--${font.status}`" role="img" :aria-label="statusLabel[font.status]" :title="statusLabel[font.status]" />
-      <span class="card__kind" :title="font.isVariable ? 'Variable font' : 'Static font'">{{ font.isVariable ? "V" : "Tт" }}</span>
+      <span class="dot" :class="`dot--${font.status}`" role="img" :aria-label="statusLabel(font.status)" :title="statusLabel(font.status)" />
+      <span class="card__kind" :title="font.isVariable ? t('card.variable') : t('card.static')">{{ font.isVariable ? "V" : "Tт" }}</span>
       <span class="card__name">{{ font.familyName }}<template v-if="font.variantCount > 1"> ({{ font.variantCount }})</template></span>
       <button
         class="star" :class="{ on: font.isFavorite }" :aria-pressed="font.isFavorite"
-        :aria-label="font.isFavorite ? 'Remove from favorites' : 'Add to favorites'"
+        :aria-label="font.isFavorite ? t('card.removeFav') : t('card.addFav')"
         @click.stop="emit('toggleFavorite', font.id)"
       >
         <Icon name="star" :size="15" />
@@ -77,8 +73,8 @@ function keyMenu(e: KeyboardEvent) {
     <p class="card__preview" :style="style">{{ text || font.familyName }}</p>
     <button
       class="pick" :class="{ on: selected }" role="checkbox" :aria-checked="selected"
-      :aria-label="selected ? `Remove ${font.familyName} from comparison` : `Add ${font.familyName} to comparison`"
-      title="Select to compare (or Ctrl + click)" @click.stop="emit('select', font.id)"
+      :aria-label="selected ? t('card.compareRemove', { name: font.familyName }) : t('card.compareAdd', { name: font.familyName })"
+      :title="t('card.selectHint')" @click.stop="emit('select', font.id)"
     >
       <Icon v-if="selected" name="check" :size="13" />
     </button>

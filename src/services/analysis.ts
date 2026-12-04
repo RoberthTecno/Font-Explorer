@@ -75,6 +75,10 @@ export function hasBoldAndItalic(f: ScannedFamily): boolean {
 
 // ---------- Variaciones (filtros inteligentes de la barra lateral) ----------
 export type VariationGroup = "Weight" | "Style" | "Width";
+/** Llave del diccionario con el nombre (traducible) de cada grupo. */
+export const GROUP_KEYS: Record<VariationGroup, "group.weight" | "group.style" | "group.width"> = {
+  Weight: "group.weight", Style: "group.style", Width: "group.width",
+};
 
 export interface Variation {
   id: string;
