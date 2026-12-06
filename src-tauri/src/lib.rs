@@ -1,9 +1,10 @@
 mod commands;
 mod database;
+mod document_file;
 mod fonts;
 
 use commands::{
-    library, preview,
+    document, library, preview,
     scan::{self, ScanState},
     transfer,
 };
@@ -39,6 +40,7 @@ pub fn run() {
             preview::read_font_file,
             transfer::install_fonts,
             transfer::export_fonts,
+            document::save_document,
         ])
         .run(tauri::generate_context!())
         .expect("error while running FontExplorer");

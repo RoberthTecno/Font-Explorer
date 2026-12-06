@@ -29,7 +29,7 @@ describe("dictionaries", () => {
     const same = keys.filter((k) => JSON.stringify((en as Record<string, Message>)[k]) === JSON.stringify((es as Record<string, Message>)[k])).sort();
     expect(same).toEqual([
       "charset.dieresis", "charset.enye", "det.no", "det.variable", "det.variableTag", "previewChip.digits", "previewChip.es",
-      "previewChip.lorem", "previewChip.lower", "previewChip.upper", "style.italic", "style.normal", "style.oblique",
+      "previewChip.lorem", "previewChip.lower", "previewChip.upper", "sheet.exportPdf", "sheet.exportWord", "sheet.page.a4", "sheet.zoom", "style.italic", "style.normal", "style.oblique",
     ]);
   });
 });
@@ -85,11 +85,12 @@ describe("backend error codes", () => {
   const grab = (src: string, re: RegExp) => [...src.matchAll(re)].map((m) => m[1]);
 
   it("every error code returned by Rust has an err.* translation", () => {
-    const sources = ["database/user_store.rs", "commands/transfer.rs", "commands/scan.rs"].map(rust).join("\n");
+    const sources = ["database/user_store.rs", "commands/transfer.rs", "commands/scan.rs", "commands/document.rs", "document_file.rs"].map(rust).join("\n");
     const codes = new Set([
       ...grab(sources, /Err\(\s*"([a-z_]+)"/g),
       ...grab(sources, /ok_or\(\s*"([a-z_]+)"/g),
       ...grab(sources, /"([a-z_]+)"\s*\.(?:into|to_string)\(\)/g),
+      ...grab(sources, /\|_\|\s*"([a-z_]+)"/g),
     ]);
     expect(codes.size).toBeGreaterThanOrEqual(10); // que la prueba no pase "en vacío"
     for (const c of codes) {

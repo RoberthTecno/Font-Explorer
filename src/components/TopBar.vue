@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import FilterPanel from "./FilterPanel.vue";
 import UpdateButton from "./UpdateButton.vue";
+import { useSheet } from "../composables/useSheet";
 import { isTauri } from "../services/fontService";
 import Icon from "./Icon.vue";
 import { t } from "../i18n";
@@ -12,6 +13,7 @@ const legendOpen = ref(false);
 const filtersOpen = ref(false);
 const filtersWrap = ref<HTMLElement | null>(null);
 const legendWrap = ref<HTMLElement | null>(null);
+const { openSheet } = useSheet();
 const exportOpen = ref(false);
 const exportWrap = ref<HTMLElement | null>(null);
 function doExport(scope: "shown" | "selected") { exportOpen.value = false; void startExport(scope); }
@@ -51,6 +53,9 @@ onBeforeUnmount(() => { window.removeEventListener("pointerdown", outside); wind
       </button>
     </div>
 
+    <button class="btn btn--pill" :title="t('sheet.openHint')" @click="openSheet">
+      <Icon name="sheet" :size="15" /> {{ t('sheet.open') }}
+    </button>
     <button class="btn btn--pill" :disabled="!isTauri" :title="isTauri ? t('top.importHint') : t('top.desktopOnly')" @click="startImport">
       {{ t('top.import') }}
     </button>

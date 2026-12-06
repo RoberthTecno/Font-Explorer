@@ -346,3 +346,65 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
 .toast { position: fixed; right: 18px; bottom: 18px; z-index: 70; display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 34px rgba(20,24,32,.25); }
 .settings__buttons { display: flex; gap: 8px; margin-top: 10px; }
 .settings .check { margin-top: 4px; }
+
+/* ===== Hoja de prueba (tipo Word) ===== */
+.sheetview { position: fixed; inset: 0; z-index: 44; display: flex; flex-direction: column; background: var(--bg); }
+.sheetbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+.sheetbar__title { margin-right: 6px; white-space: nowrap; }
+.sheetbar__actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: nowrap; }
+.tb-sep { width: 1px; height: 22px; background: var(--border); margin: 0 2px; }
+.tbtn { position: relative; display: inline-grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 8px; color: var(--text); background: transparent; border: 0; cursor: pointer; }
+.tbtn:hover:not(:disabled) { background: var(--hover); }
+.tbtn.on { background: var(--active); }
+.tbtn:disabled { opacity: .4; cursor: default; }
+.tbtn--color { grid-template-rows: 1fr auto; padding-bottom: 4px; }
+.tbtn__a { font-weight: 700; line-height: 1; }
+.tbtn__bar { display: block; width: 18px; height: 3px; border-radius: 2px; margin-top: 2px; }
+.tbtn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tbtn__small { font-size: 11px; }
+.sr-only { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+.tb-size { width: 56px; height: 32px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.tb-select { height: 32px; padding: 0 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.tb-select--narrow { width: auto; }
+.sheetstatus { padding: 6px 16px; font-size: 12.5px; background: var(--chip-soft); border-bottom: 1px solid var(--border); }
+.sheetstatus--ok { color: var(--ok-text); }
+.sheetstatus--error { color: var(--warn-text); }
+.sheetscroll { flex: 1; min-height: 0; overflow: auto; padding: 24px; background: var(--chip-soft); }
+/* La hoja es siempre un papel blanco, también con el tema oscuro. */
+.sheetpage { position: relative; box-sizing: border-box; width: 8.5in; min-height: 11in; margin: 0 auto; padding: 1in; background: #fff; color: #000; color-scheme: light; box-shadow: 0 2px 14px rgba(0, 0, 0, .3); zoom: var(--sheet-zoom, 1); }
+.sheetpage--a4 { width: 210mm; min-height: 297mm; }
+.sheet__hint { position: absolute; top: 1in; left: 1in; color: #8a8f98; pointer-events: none; font-family: "Segoe UI", system-ui, sans-serif; }
+.sheetfoot { text-align: center; margin: 14px 0 0; font-size: 12px; color: var(--muted); }
+.sheet__editor { min-height: 9in; outline: none; font-family: "Segoe UI", system-ui, sans-serif; font-size: 11pt; line-height: 1.15; }
+.sheet__editor p { margin: 0 0 8pt; }
+.sheet__editor h1 { font-size: 24pt; font-weight: 400; margin: 12pt 0 6pt; line-height: 1.15; }
+.sheet__editor h2 { font-size: 18pt; font-weight: 400; margin: 10pt 0 4pt; line-height: 1.15; }
+.sheet__editor h3 { font-size: 14pt; font-weight: 400; margin: 8pt 0 4pt; line-height: 1.15; }
+.sheet__editor ul, .sheet__editor ol { margin: 0 0 8pt; padding-left: 36pt; }
+.sheet__editor li p { margin: 0 0 4pt; }
+.sheet__editor mark { color: inherit; padding: 0; }
+
+/* Selector de fuente (como el de Word) */
+.fp { position: relative; }
+.fp__btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 190px; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); cursor: pointer; }
+.fp__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fp__pop { position: absolute; top: 36px; left: 0; z-index: 5; width: 300px; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 34px rgba(20,24,32,.25); overflow: hidden; }
+.fp__search { margin: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.fp__search:focus { outline: 0; border-color: var(--accent); }
+.fp__list { max-height: 340px; overflow-y: auto; padding: 0 6px 8px; }
+.fp__head { margin: 8px 8px 2px; font-size: 11px; font-weight: 600; letter-spacing: .02em; color: var(--muted); }
+.fp__opt { display: block; width: 100%; padding: 6px 10px; border-radius: 8px; text-align: left; font-size: 15px; color: var(--text); content-visibility: auto; contain-intrinsic-size: auto 30px; }
+.fp__opt.active { background: var(--active); }
+.fp__opt.current { font-weight: 700; }
+.fp__empty { padding: 10px; color: var(--muted); }
+
+/* Imprimir / exportar a PDF: solo se imprime la hoja */
+@media print {
+  .app > *:not(.sheetview) { display: none !important; }
+  html, body, #app, .app { height: auto !important; overflow: visible !important; display: block !important; }
+  .sheetview { position: static !important; display: block !important; background: #fff !important; }
+  .sheetbar, .sheetstatus, .sheetfoot, .sheet__hint { display: none !important; }
+  .sheetscroll { overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .sheetpage { zoom: 1 !important; width: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .sheet__editor { min-height: 0 !important; }
+}

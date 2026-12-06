@@ -11,6 +11,8 @@ import SelectionBar from "./components/SelectionBar.vue";
 import TransferDialog from "./components/TransferDialog.vue";
 import ComparisonView from "./components/ComparisonView.vue";
 import FontDetails from "./components/FontDetails.vue";
+import SheetView from "./components/SheetView.vue";
+import { useSheet } from "./composables/useSheet";
 import SettingsView from "./components/SettingsView.vue";
 import { useLibrary } from "./composables/useLibrary";
 import { useUpdater } from "./composables/useUpdater";
@@ -19,6 +21,7 @@ import { t } from "./i18n";
 const { visibleFonts, viewMode, previewSize, previewText, sidebarOpen, section, toggleFavorite, scanning, initScan,
   openFont, openContextMenu, selectedFont, compareIds, toggleCompare, checkUpdates } = useLibrary();
 const { startupCheck } = useUpdater();
+const { open: sheetOpen } = useSheet();
 onMounted(async () => {
   await initScan(); // carga los ajustes guardados, incluido "revisar al iniciar"
   void startupCheck(checkUpdates.value); // revisión silenciosa: solo avisa, sin ventanas emergentes
@@ -63,6 +66,7 @@ onMounted(async () => {
     <FontDetails />
     <ContextMenu />
     <ComparisonView />
+    <SheetView v-if="sheetOpen" />
     <TransferDialog />
   </div>
 </template>

@@ -343,7 +343,7 @@ async function removeTagFromFont(fontId: string, tagId: number) {
 
 export function useLibrary() {
   return {
-    theme, checkUpdates, fonts, section, search, viewMode, previewSize, previewText, sidebarOpen,
+    recents, theme, checkUpdates, fonts, section, search, viewMode, previewSize, previewText, sidebarOpen,
     visibleFonts, toggleFavorite, sectionTitle, selectedId, selectedFont, charSets, openFont,
     scanning, scanProgress, lastScan, initScan, rescan, cancelScan,
     tags, sortedTags, tagsOf, createTag, renameTag, deleteTag, addTagToFont, removeTagFromFont,
